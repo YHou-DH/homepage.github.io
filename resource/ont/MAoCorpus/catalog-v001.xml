@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<catalog prefer="public" xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+    <uri id="Imports Wizard Entry" name="https://purl.org/maont/ontology/" uri="MAon.ttl"/>
+    <uri id="Imports Wizard Entry" name="http://EncodingActs.github.io/annotated/MAon" uri="https://yumenghou.com/resource/ont/MAoCorpus/MAon.ttl"/>
+    <group id="Folder Repository, directory=, recursive=true, Auto-Update=true, version=2" prefer="public">
+        <uri id="Automatically generated entry, Timestamp=1774932526524" name="http://EncodingActs.github.io/annotated/MAon" uri="old%20versions/MAon%20v1.1.owl"/>
+    </group>
+</catalog>

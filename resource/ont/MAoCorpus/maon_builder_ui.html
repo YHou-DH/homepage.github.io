@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAon Builder</title>
+<style>
+/* ── Reset & base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #111;
+  background: #f4f1ea;
+  min-height: 100vh;
+}
+
+/* ── Layout ── */
+header {
+  background: #1a1208;
+  color: #f0e8d0;
+  padding: 14px 28px;
+  border-bottom: 2px solid #b8900a;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+header h1 { font-size: 18px; font-weight: bold; letter-spacing: -0.3px; }
+header h1 em { color: #b8900a; font-style: normal; }
+header .sub { font-size: 12px; color: #8a7a60; font-family: monospace; }
+
+.container {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 24px 60px;
+}
+
+/* ── Section cards ── */
+.card {
+  background: #fff;
+  border: 1px solid #ccc;
+  margin-bottom: 20px;
+}
+.card-head {
+  background: #eee;
+  border-bottom: 1px solid #ccc;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-head h2 {
+  font-size: 13px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.card-head .badge {
+  font-size: 10px;
+  font-family: monospace;
+  background: #d4a01722;
+  border: 1px solid #b8900a;
+  color: #7a5a10;
+  padding: 1px 7px;
+}
+.card-body { padding: 14px 16px; }
+
+/* ── Drop zones ── */
+.drop-zone {
+  border: 2px dashed #bbb;
+  background: #fafafa;
+  padding: 16px 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+  margin-bottom: 10px;
+}
+.drop-zone:hover, .drop-zone.dragover {
+  border-color: #555;
+  background: #f0ede6;
+}
+.drop-zone input[type=file] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+.drop-zone .dz-label { font-size: 13px; color: #555; pointer-events: none; }
+.drop-zone .dz-label strong { color: #111; }
+.drop-zone .dz-sub { font-size: 11px; color: #888; margin-top: 3px; font-family: monospace; }
+
+/* File list */
+.file-list { list-style: none; margin: 0; }
+.file-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-family: monospace;
+  padding: 4px 8px;
+  border-bottom: 1px solid #eee;
+  background: #fafffe;
+}
+.file-list li:last-child { border-bottom: none; }
+.file-list .fname { flex: 1; color: #1a3a6a; }
+.file-list .fsize { color: #888; }
+.file-list .fremove {
+  background: none;
+  border: 1px solid #ccc;
+  cursor: pointer;
+  font-size: 10px;
+  padding: 1px 6px;
+  color: #666;
+  font-family: monospace;
+}
+.file-list .fremove:hover { background: #fee; border-color: #c00; color: #c00; }
+
+/* ── Options ── */
+.opt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.opt-row label {
+  font-size: 12px;
+  font-weight: bold;
+  min-width: 110px;
+  color: #444;
+}
+.opt-row input[type=text], .opt-row input[type=url] {
+  flex: 1;
+  min-width: 200px;
+  font-family: monospace;
+  font-size: 12px;
+  border: 1px solid #bbb;
+  padding: 4px 7px;
+  outline: none;
+  background: #fff;
+}
+.opt-row input:focus { border-color: #555; }
+.opt-row .opt-hint { font-size: 11px; color: #888; }
+
+/* Checkboxes */
+.check-row {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.check-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.check-row input[type=checkbox] { cursor: pointer; }
+
+/* ── Build button ── */
+#build-btn {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 14px;
+  font-weight: bold;
+  background: #1a1208;
+  color: #f0e8d0;
+  border: none;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+  transition: background 0.15s;
+}
+#build-btn:hover { background: #2a2010; }
+#build-btn:disabled { background: #888; cursor: not-allowed; }
+
+/* ── Progress log ── */
+#log-card { display: none; }
+#log {
+  font-family: monospace;
+  font-size: 12px;
+  background: #1a1208;
+  color: #c8d8b0;
+  padding: 12px 14px;
+  min-height: 80px;
+  max-height: 260px;
+  overflow-y: auto;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+#log .log-ok    { color: #7ec870; }
+#log .log-warn  { color: #e8c860; }
+#log .log-err   { color: #e87060; }
+#log .log-info  { color: #c8d8b0; }
+#log .log-head  { color: #b8900a; font-weight: bold; }
+
+/* ── Downloads ── */
+#dl-list { list-style: none; }
+#dl-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #eee;
+  font-size: 13px;
+}
+#dl-list li:last-child { border-bottom: none; }
+#dl-list a {
+  display: inline-block;
+  padding: 4px 14px;
+  background: #1a1208;
+  color: #f0e8d0;
+  text-decoration: none;
+  font-size: 12px;
+  font-family: monospace;
+  border: 1px solid #1a1208;
+}
+#dl-list a:hover { background: #2a2010; }
+#dl-list .dl-name { flex: 1; font-family: monospace; color: #1a3a6a; }
+#dl-list .dl-size { font-size: 11px; color: #888; font-family: monospace; }
+
+/* ── Misc ── */
+.sep { border: none; border-top: 1px solid #ddd; margin: 18px 0; }
+.section-intro { font-size: 13px; color: #555; margin-bottom: 14px; line-height: 1.7; }
+code { font-family: monospace; font-size: 12px; background: #f0ede0; padding: 1px 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MA<em>on</em> Builder</h1>
+  <span class="sub">Documentation &amp; SQL Widget Generator — runs entirely in your browser</span>
+</header>
+
+<div class="container">
+
+  <p class="section-intro">
+    Drop your TTL files below, configure the outputs you need, and click <strong>Build</strong>.
+    All processing happens locally — no upload, no server.
+    Produces the same outputs as <code>maon_build.py</code>.
+  </p>
+
+  <!-- ── ONTOLOGY INPUT ── -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Ontology TTL</h2>
+      <span class="badge">required</span>
+    </div>
+    <div class="card-body">
+      <p style="font-size:12px;color:#666;margin-bottom:10px">The main ontology file (<code>MAon.ttl</code>) defining classes and properties. Used for both outputs.</p>
+      <div class="drop-zone" id="dz-onto" ondragover="dzOver(event,'dz-onto')" ondragleave="dzLeave('dz-onto')" ondrop="dzDrop(event,'onto')">
+        <input type="file" accept=".ttl,.owl,.rdf,.n3" onchange="fileChosen(this,'onto')" id="fi-onto">
+        <div class="dz-label"><strong>Drop ontology TTL here</strong> or click to browse</div>
+        <div class="dz-sub">.ttl · .owl · .rdf · .n3</div>
+      </div>
+      <ul class="file-list" id="fl-onto"></ul>
+    </div>
+  </div>
+
+  <!-- ── INDIVIDUALS INPUT ── -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Annotation TTL(s)</h2>
+      <span class="badge">required for SQL widget</span>
+    </div>
+    <div class="card-body">
+      <p style="font-size:12px;color:#666;margin-bottom:10px">One or more annotation / individuals files (<code>MAon_individual.ttl</code>, etc.). All are merged — duplicates by <code>id</code> are skipped.</p>
+      <div class="drop-zone" id="dz-ind" ondragover="dzOver(event,'dz-ind')" ondragleave="dzLeave('dz-ind')" ondrop="dzDrop(event,'ind')">
+        <input type="file" accept=".ttl,.owl,.rdf,.n3" multiple onchange="filesChosen(this,'ind')" id="fi-ind">
+        <div class="dz-label"><strong>Drop annotation TTL(s) here</strong> or click to browse</div>
+        <div class="dz-sub">Multiple files accepted</div>
+      </div>
+      <ul class="file-list" id="fl-ind"></ul>
+    </div>
+  </div>
+
+  <!-- ── OPTIONS ── -->
+  <div class="card">
+    <div class="card-head"><h2>Options</h2></div>
+    <div class="card-body">
+
+      <div class="check-row">
+        <label><input type="checkbox" id="opt-doc"> Generate Documentation HTML</label>
+        <label><input type="checkbox" id="opt-sql"> Generate SQL Widget HTML</label>
+        <label><input type="checkbox" id="opt-data" checked> Generate maon_data.js</label>
+      </div>
+
+      <div class="opt-row">
+        <label for="opt-baseurl">Base URL</label>
+        <input type="url" id="opt-baseurl"
+               placeholder="https://example.com/ont/page.htm"
+               value="">
+        <span class="opt-hint">Used for documentation anchor links (href="…#cls-X")</span>
+      </div>
+
+      <div class="opt-row">
+        <label for="opt-docname">Doc filename</label>
+        <input type="text" id="opt-docname" value="MAon_Documentation.html">
+      </div>
+
+      <div class="opt-row">
+        <label for="opt-sqlname">SQL filename</label>
+        <input type="text" id="opt-sqlname" value="maon_sql_widget.html">
+      </div>
+      <div class="opt-row">
+        <label for="opt-dataname">Data JS filename</label>
+        <input type="text" id="opt-dataname" value="maon_data.js">
+      </div>
+
+      <div class="opt-row">
+        <label style="font-weight:normal;cursor:pointer"><input type="checkbox" id="opt-tpl" checked> Include preset query templates tab in widget</label>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── BUILD ── -->
+  <button id="build-btn" onclick="build()">▶ Build</button>
+
+  <!-- ── LOG ── -->
+  <div class="card" id="log-card" style="display:none;margin-top:20px">
+    <div class="card-head"><h2>Build Log</h2></div>
+    <div id="log"></div>
+  </div>
+
+  <!-- ── DOWNLOADS ── -->
+  <div class="card" id="dl-card" style="display:none;margin-top:20px">
+    <div class="card-head"><h2>Downloads</h2></div>
+    <div class="card-body" style="padding:0">
+      <ul id="dl-list"></ul>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  FILE HANDLING
+// ═══════════════════════════════════════════════════════════
+const files = { onto: null, ind: [] };
+
+function dzOver(e, id) { e.preventDefault(); document.getElementById(id).classList.add('dragover'); }
+function dzLeave(id)   { document.getElementById(id).classList.remove('dragover'); }
+
+function dzDrop(e, slot) {
+  e.preventDefault();
+  dzLeave(slot === 'onto' ? 'dz-onto' : 'dz-ind');
+  const dropped = [...e.dataTransfer.files].filter(f => /\.(ttl|owl|rdf|n3)$/i.test(f.name));
+  if (!dropped.length) return;
+  if (slot === 'onto') setOnto(dropped[0]);
+  else dropped.forEach(addInd);
+}
+
+function fileChosen(input, slot) {
+  if (input.files[0]) setOnto(input.files[0]);
+}
+function filesChosen(input, slot) {
+  [...input.files].forEach(addInd);
+}
+
+function setOnto(f) {
+  files.onto = f;
+  renderFileList('fl-onto', [f], 'onto');
+}
+function addInd(f) {
+  if (!files.ind.find(x => x.name === f.name)) {
+    files.ind.push(f);
+    renderFileList('fl-ind', files.ind, 'ind');
+  }
+}
+function removeFile(slot, name) {
+  if (slot === 'onto') { files.onto = null; }
+  else { files.ind = files.ind.filter(f => f.name !== name); }
+  renderFileList(slot === 'onto' ? 'fl-onto' : 'fl-ind',
+                 slot === 'onto' ? (files.onto ? [files.onto] : []) : files.ind, slot);
+}
+function renderFileList(listId, fileArr, slot) {
+  const ul = document.getElementById(listId);
+  ul.innerHTML = fileArr.map(f =>
+    `<li>
+      <span class="fname">${esc(f.name)}</span>
+      <span class="fsize">${(f.size/1024).toFixed(1)} KB</span>
+      <button class="fremove" onclick="removeFile('${slot}','${esc(f.name)}')">✕</button>
+    </li>`
+  ).join('');
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  LOGGING
+// ═══════════════════════════════════════════════════════════
+function log(msg, cls='log-info') {
+  const el = document.getElementById('log');
+  el.innerHTML += `<span class="${cls}">${esc(msg)}</span>\n`;
+  el.scrollTop = el.scrollHeight;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TTL PARSER (same logic as maon_build.py)
+// ═══════════════════════════════════════════════════════════
+
+// Known relation properties — supplemented by auto-discovery below.
+const RELATION_PROPS = [
+  'used_in','belongs_to','employs','has_component',
+  'similar_to','type_of','has_principle','teaches','practiced_in',
+  'in_form',
+];
+const _OWL_SKIP = new Set([
+  'type','subClassOf','subPropertyOf','inverseOf',
+  'onProperty','someValuesFrom','domain','range',
+]);
+
+function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+function ann(block, prop) {
+  const p = escRe(prop);
+  const tp = block.match(new RegExp(p + '\\s+"""([\\s\\S]*?)"""'));
+  if (tp) return tp[1].trim();
+  const m = block.match(new RegExp(p + '\\s+"((?:[^\"\\\\]|\\\\.)*?)"'));
+  return m ? m[1] : null;
+}
+function anns(block, prop) {
+  const p = escRe(prop); const out = []; let m;
+  const tpRe = new RegExp(p + '\\s+"""([\\s\\S]*?)"""', 'g');
+  while ((m = tpRe.exec(block))) out.push(m[1].trim());
+  const sqRe = new RegExp(p + '\\s+"((?:[^\"\\\\]|\\\\.)*?)"', 'g');
+  while ((m = sqRe.exec(block))) out.push(m[1]);
+  return out;
+}
+
+function parseOnto(text) {
+  const blocks = text.split(/###\s+https?:\/\/[^\n]+\n/);
+  const classes = [], objProps = [], annProps = [], restrMap = {};
+
+  for (const rawBlock of blocks) {
+    const block = rawBlock.trim();
+    if (!block) continue;
+    const idm = block.match(/^mao:(\w+)/);
+    if (!idm) continue;
+    const ident = idm[1];
+
+    const base = {
+      id: ident,
+      label: ann(block,'rdfs:label') || ident,
+      comment: ann(block,'rdfs:comment'),
+      name_en: ann(block,'mao:name_en'),
+      name_zh: ann(block,'mao:name_zh'),
+      name_romanCAN: ann(block,'mao:name_romanCAN'),
+      name_romanMAN: ann(block,'mao:name_romanMAN'),
+      other_name_en: anns(block,'mao:otherName_en').join('; ') || null,
+      other_name_zh: anns(block,'mao:otherName_zh').join('; ') || null,
+    };
+
+    if (/rdf:type owl:Class/.test(block)) {
+      const parents = [...block.matchAll(/rdfs:subClassOf mao:(\w+)/g)].map(m=>m[1]);
+      // restrictions — simplified (JS lacks (?s) flag; use workaround)
+      const restr = [];
+      const rblocks = block.split('owl:onProperty');
+      for (let i = 1; i < rblocks.length; i++) {
+        const pm = rblocks[i].match(/mao:(\w+)/);
+        const rm = rblocks[i].match(/owl:someValuesFrom mao:(\w+)/);
+        if (pm && rm) restr.push([pm[1], rm[1]]);
+      }
+      if (restr.length) restrMap[ident] = restr;
+      classes.push({ ...base, parent_class: parents[0] || null });
+
+    } else if (/rdf:type owl:ObjectProperty/.test(block)) {
+      const inv = block.match(/owl:inverseOf mao:(\w+)/);
+      objProps.push({
+        ...base,
+        domain:    [...block.matchAll(/rdfs:domain mao:(\w+)/g)].map(m=>m[1]),
+        range_cls: [...block.matchAll(/rdfs:range mao:(\w+)/g)].map(m=>m[1]),
+        inverseOf: inv ? inv[1] : null,
+        symmetric: /owl:SymmetricProperty/.test(block),
+        transitive: /owl:TransitiveProperty/.test(block),
+        functional: /owl:FunctionalProperty/.test(block),
+      });
+
+    } else if (/rdf:type owl:AnnotationProperty/.test(block)) {
+      const parent = block.match(/rdfs:subPropertyOf mao:(\w+)/);
+      annProps.push({ ...base,
+        parent: parent ? parent[1] : null,
+        range: ann(block,'rdfs:range'),
+      });
+    }
+  }
+  return { classes, objProps, annProps, restrMap };
+}
+
+function parseIndividuals(text) {
+  const blocks = text.split(/###\s+https?:\/\/[^\n]+\n/);
+  const individuals = [], relations = [];
+
+  for (const rawBlock of blocks) {
+    const block = rawBlock.trim();
+    if (!block || !/rdf:type owl:NamedIndividual/.test(block)) continue;
+    const idm = block.match(/^mao:(\w+)/);
+    if (!idm) continue;
+    const ident = idm[1];
+    const types = [...block.matchAll(/rdf:type\s+(?:owl:\w+\s*,\s*)*(mao:\w+)/g)].map(m=>m[1].replace('mao:',''));
+    const primary = types[0] || null;
+
+    const row = {
+      id: ident,
+      label: ann(block,'rdfs:label') || ident,
+      comment: ann(block,'rdfs:comment'),
+      name_en: ann(block,'mao:name_en'),
+      name_zh: ann(block,'mao:name_zh'),
+      name_romanCAN: ann(block,'mao:name_romanCAN'),
+      name_romanMAN: ann(block,'mao:name_romanMAN'),
+      other_name_en: anns(block,'mao:otherName_en').join('; ') || null,
+      other_name_zh: anns(block,'mao:otherName_zh').join('; ') || null,
+      primary_class: primary,
+      description: ann(block,'mao:has_description'),
+      archivist_note: ann(block,'mao:archivist_note'),
+      origin_story: ann(block,'mao:origin_story'),
+      characteristics: ann(block,'mao:characteristics'),
+    };
+    const _known = new Set(RELATION_PROPS);
+    for (const prop of RELATION_PROPS) {
+      const re = new RegExp(`\\bmao:${escRe(prop)}\\s+mao:(\\w+)`, 'g');
+      const vals = [...block.matchAll(re)].map(m=>m[1]);
+      row[prop] = vals;
+      for (const v of vals) relations.push({ subject: ident, predicate: prop, object: v });
+    }
+    // Auto-discover additional mao:prop mao:val pairs
+    for (const [, prop, val] of block.matchAll(/\bmao:(\w+)\s+mao:(\w+)/g)) {
+      if (_OWL_SKIP.has(prop) || _known.has(prop)) continue;
+      if (prop === ident || val === ident) continue;
+      if (!Array.isArray(row[prop])) row[prop] = [];
+      if (!row[prop].includes(val)) {
+        row[prop].push(val);
+        relations.push({ subject: ident, predicate: prop, object: val });
+      }
+    }
+    individuals.push(row);
+  }
+  return { individuals, relations };
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DOCUMENTATION BUILDER
+// ═══════════════════════════════════════════════════════════
+function buildDocumentation(classes, objProps, annProps, restrMap, baseUrl) {
+  const clsMap = Object.fromEntries(classes.map(c=>[c.id, c]));
+  const e = s => s == null ? '' : String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const zh = s => s ? `<span class="zh">${e(s)}</span>` : '';
+  const clsLink = cid => { const c = clsMap[cid]||{}; return `<a href="${baseUrl}#cls-${e(cid)}" class="term-link">${e(c.label||cid)}</a>`; };
+  const propLink = pid => `<a href="${baseUrl}#prop-${e(pid)}" class="term-link">${e(pid)}</a>`;
+  const sortByLabel = arr => [...arr].sort((a,b)=>(a.label||a.id).toLowerCase().localeCompare((b.label||b.id).toLowerCase()));
+
+  // TOC
+  const tocItems = (arr, prefix) => sortByLabel(arr).map(x=>`<a href="${baseUrl}#${prefix}${e(x.id)}">${e(x.label||x.id)}</a>`).join('');
+  const toc = `<div id="toc"><div id="toc-title">Table of Contents</div>
+    <div class="toc-group"><div class="toc-group-title">Classes</div><div class="toc-links">${tocItems(classes,'cls-')}</div></div>
+    <div class="toc-group"><div class="toc-group-title">Object Properties</div><div class="toc-links">${tocItems(objProps,'prop-')}</div></div>
+    <div class="toc-group"><div class="toc-group-title">Annotation Properties</div><div class="toc-links">${tocItems(annProps,'annprop-')}</div></div>
+  </div>`;
+
+  // Hierarchy — foldable with <details>/<summary>
+  const children = {};
+  for (const c of classes) { const p = c.parent_class||null; (children[p]=children[p]||[]).push(c); }
+  function hierNode(cid, depth) {
+    const c = clsMap[cid]||{id:cid,label:cid};
+    const kids = sortByLabel(children[cid]||[]);
+    const label = e(c.label||cid) + (c.name_zh ? ' '+zh(c.name_zh) : '');
+    const link  = '<a href="'+baseUrl+'#cls-'+e(cid)+'">'+e(c.label||cid)+'</a>'+(c.name_zh?' '+zh(c.name_zh):'');
+    const slink = '<span class="hier-link" data-href="'+baseUrl+'#cls-'+e(cid)+'">'+e(c.label||cid)+'</span>'+(c.name_zh?' '+zh(c.name_zh):'');
+    if (kids.length === 0) {
+      return '<div class="hier-leaf" style="margin-left:'+depth*18+'px">'+link+'</div>';
+    }
+    const childHtml = kids.map(k => hierNode(k.id, depth+1)).join('');
+    const open = depth < 2 ? ' open' : '';
+    return '<details class="hier-details"'+open+'>'
+      + '<summary class="hier-summary" style="padding-left:'+(depth*18)+'px">'
+      + '<span class="hier-toggle"></span>'
+      + slink
+      + '</summary>'
+      + '<div class="hier-children">' + childHtml + '</div>'
+      + '</details>';
+  }
+  const hier = sortByLabel(children[null]||[]).map(r=>hierNode(r.id,0)).join('');
+
+  // Classes
+  let clsHtml = '';
+  for (const c of sortByLabel(classes)) {
+    const cid = c.id;
+    const subs = classes.filter(x=>x.parent_class===cid);
+    const inDom = objProps.filter(op=>(op.domain||[]).includes(cid));
+    const inRng = objProps.filter(op=>(op.range_cls||[]).includes(cid));
+    const restr = restrMap[cid]||[];
+    clsHtml += `<div class="term" id="cls-${e(cid)}"><h3 class="term-heading"><span class="term-label">${e(c.label||cid)}</span>${c.name_zh?' '+zh(c.name_zh):''}${(c.name_en&&c.name_en!==(c.label||cid))?' <span class="alt-name">'+e(c.name_en)+'</span>':''}<a href="#toc" class="back-top">&#8593; top</a></h3><table class="term-table"><tbody>`;
+    clsHtml += `<tr><th>IRI</th><td><code>mao:${e(cid)}</code></td></tr>`;
+    if (c.parent_class) clsHtml += `<tr><th>Subclass of</th><td>${clsLink(c.parent_class)}</td></tr>`;
+    if (subs.length) clsHtml += `<tr><th>Has subclasses</th><td>${sortByLabel(subs).map(s=>clsLink(s.id)).join(', ')}</td></tr>`;
+    if (c.comment) clsHtml += `<tr><th>Description</th><td>${e(c.comment)}</td></tr>`;
+    if (c.name_romanCAN) clsHtml += `<tr><th>Cantonese</th><td>${e(c.name_romanCAN)}</td></tr>`;
+    if (c.name_romanMAN) clsHtml += `<tr><th>Mandarin</th><td>${e(c.name_romanMAN)}</td></tr>`;
+    if (c.other_name_en) clsHtml += `<tr><th>Alt. names (EN)</th><td>${e(c.other_name_en)}</td></tr>`;
+    if (c.other_name_zh) clsHtml += `<tr><th>Alt. names (ZH)</th><td>${zh(c.other_name_zh)}</td></tr>`;
+    if (restr.length) clsHtml += `<tr><th>Restrictions</th><td>${restr.map(([p,r])=>`${propLink(p)} <em>some</em> ${clsLink(r)}`).join(', &nbsp;')}</td></tr>`;
+    if (inDom.length) clsHtml += `<tr><th>In domain of</th><td>${sortByLabel(inDom).map(op=>propLink(op.id)).join(', ')}</td></tr>`;
+    if (inRng.length) clsHtml += `<tr><th>In range of</th><td>${sortByLabel(inRng).map(op=>propLink(op.id)).join(', ')}</td></tr>`;
+    clsHtml += `</tbody></table></div>`;
+  }
+
+  // Object properties
+  let opHtml = '';
+  for (const op of sortByLabel(objProps)) {
+    opHtml += `<div class="term" id="prop-${e(op.id)}"><h3 class="term-heading"><span class="term-label">${e(op.label||op.id)}</span>${op.name_zh?' '+zh(op.name_zh):''}<a href="#toc" class="back-top">&#8593; top</a></h3><table class="term-table"><tbody>`;
+    opHtml += `<tr><th>IRI</th><td><code>mao:${e(op.id)}</code></td></tr>`;
+    if (op.comment) opHtml += `<tr><th>Description</th><td>${e(op.comment)}</td></tr>`;
+    if (op.domain&&op.domain.length) opHtml += `<tr><th>Domain</th><td>${op.domain.map(clsLink).join(', ')}</td></tr>`;
+    if (op.range_cls&&op.range_cls.length) opHtml += `<tr><th>Range</th><td>${op.range_cls.map(clsLink).join(', ')}</td></tr>`;
+    if (op.inverseOf) opHtml += `<tr><th>Inverse of</th><td>${propLink(op.inverseOf)}</td></tr>`;
+    const chars = ['Symmetric','Transitive','Functional'].filter(x=>op[x.toLowerCase()]);
+    if (chars.length) opHtml += `<tr><th>Characteristics</th><td>${chars.join(', ')}</td></tr>`;
+    opHtml += `</tbody></table></div>`;
+  }
+
+  // Annotation properties
+  let apHtml = '';
+  for (const ap of sortByLabel(annProps)) {
+    apHtml += `<div class="term" id="annprop-${e(ap.id)}"><h3 class="term-heading"><span class="term-label">${e(ap.label||ap.id)}</span>${ap.name_zh?' '+zh(ap.name_zh):''}<a href="#toc" class="back-top">&#8593; top</a></h3><table class="term-table"><tbody>`;
+    apHtml += `<tr><th>IRI</th><td><code>mao:${e(ap.id)}</code></td></tr>`;
+    if (ap.comment) apHtml += `<tr><th>Description</th><td>${e(ap.comment)}</td></tr>`;
+    if (ap.parent) apHtml += `<tr><th>Sub-property of</th><td><a href="${baseUrl}#annprop-${e(ap.parent)}">${e(ap.parent)}</a></td></tr>`;
+    if (ap.range) apHtml += `<tr><th>Range</th><td><code>${e(ap.range)}</code></td></tr>`;
+    apHtml += `</tbody></table></div>`;
+  }
+
+  const nc=classes.length, nop=objProps.length, nap=annProps.length;
+  const CSS = `body{font-family:"Times New Roman",Times,serif;font-size:14px;line-height:1.6;color:#000;background:#fff;margin:0;padding:0}#wrapper{max-width:1060px;margin:0 auto;padding:20px 30px 60px}#header{border-bottom:1px solid #000;padding-bottom:10px;margin-bottom:16px}#header h1{font-size:22px;font-weight:bold;margin:0 0 2px}#header .ont-iri{font-family:monospace;font-size:12px;color:#444}#header .ont-meta{font-size:12px;margin-top:6px;color:#333}#header .ont-meta span{margin-right:20px}#abstract{border:1px solid #aaa;background:#f9f9f9;padding:10px 14px;margin-bottom:20px;font-size:13px}#abstract h4{margin:0 0 5px;font-size:13px;text-transform:uppercase;letter-spacing:.05em}#toc{border:1px solid #aaa;background:#f9f9f9;padding:12px 16px;margin-bottom:28px}#toc-title{font-size:13px;font-weight:bold;margin-bottom:10px}.toc-group{margin-bottom:10px}.toc-group:last-child{margin-bottom:0}.toc-group-title{font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.08em;color:#444;border-bottom:1px solid #ccc;padding-bottom:3px;margin-bottom:6px}.toc-links{display:flex;flex-wrap:wrap}.toc-links a{color:#0000cc;text-decoration:none;font-size:12.5px;white-space:nowrap;padding:1px 0}.toc-links a:hover{text-decoration:underline}.toc-links a::after{content:" ·";color:#bbb;margin:0 6px 0 0}.toc-links a:last-child::after{content:""}h2{font-size:17px;border-bottom:2px solid #000;padding-bottom:3px;margin:36px 0 14px}h2 .count{font-size:12px;font-weight:normal;color:#555;margin-left:8px}.back-top{font-size:12px;color:#666;float:right;text-decoration:none;margin-top:-28px}.term-heading .back-top{float:none;margin-top:0;margin-left:auto;flex-shrink:0}.term-heading .hier-link{color:#0000cc;text-decoration:underline;cursor:pointer}.hier-link:hover{opacity:.75}.back-top:hover{text-decoration:underline}#hier-section{border:1px solid #ccc;background:#fafafa;padding:10px 14px;margin-bottom:18px;font-family:monospace;font-size:13px;line-height:1.75}#hier-section h3{font-size:13px;font-family:serif;margin:0 0 8px;font-weight:bold}.hier-details{display:block}.hier-details>div.hier-children{border-left:1px solid #ccc;margin-left:9px}.hier-summary{display:block;cursor:pointer;list-style:none;padding-top:1px;padding-bottom:1px}.hier-summary::-webkit-details-marker{display:none}.hier-toggle{font-size:8px;color:#888;margin-right:5px;display:inline-block;transition:transform 0.15s;user-select:none}.hier-toggle::before{content:"▶"}.hier-details[open]>.hier-summary>.hier-toggle::before{content:"▼"}.hier-summary a{color:#0000cc;text-decoration:none}.hier-summary a:hover{text-decoration:underline}.hier-leaf{padding:1px 0}.hier-leaf a{color:#0000cc;text-decoration:none}.hier-leaf a:hover{text-decoration:underline}.term{margin-bottom:18px;border:1px solid #ccc}.term-heading{font-size:14px;font-weight:bold;background:#e8e8e8;border-bottom:1px solid #ccc;margin:0;padding:5px 10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.term-label{font-size:15px}.zh{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;font-size:14px;color:#333}.alt-name{font-size:12px;font-weight:normal;color:#555;font-style:italic}.term-table{width:100%;border-collapse:collapse;font-size:13px}.term-table th{width:155px;text-align:left;padding:4px 10px;vertical-align:top;font-weight:bold;background:#f4f4f4;border-top:1px solid #e0e0e0;white-space:nowrap}.term-table td{padding:4px 10px;vertical-align:top;border-top:1px solid #e0e0e0}.term-table tr:first-child th,.term-table tr:first-child td{border-top:none}code{font-family:monospace;font-size:12px;background:#f0f0f0;padding:1px 3px}.term-link{color:#0000cc;text-decoration:none}.term-link:hover{text-decoration:underline}a{color:#0000cc}`;
+
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAon — Ontology Documentation</title><style>${CSS}</style></head>
+<body><div id="wrapper">
+<div id="header"><h1>MAon — Martial Arts Ontology</h1><div class="ont-iri">https://purl.org/maont/ontology/</div>
+<div class="ont-meta"><span><strong>Version:</strong> 1.4</span><span><strong>Classes:</strong> ${nc}</span><span><strong>Object Properties:</strong> ${nop}</span><span><strong>Annotation Properties:</strong> ${nap}</span></div></div>
+<div id="abstract"><h4>Ontology Description</h4><p>An extension of the MAon ontology (v1), incorporating generalisable entities descriptive of Northern and Southern Chinese martial arts. This version integrates traditional folk discursive habits with the structured, modernised theories synthesised from the <em>Dictionary of Chinese Martial Arts</em> (Zhongguo Wushu Dacidian, 1990) and the <em>Record of Chinese Martial Arts Fist and Weapon Forms</em> (Zhongguo Wushu Quanxie Lu, 1983). Individual instances are documented separately in <code>MAon_individual.ttl</code>.</p></div>
+${toc}
+<h2 id="classes">Classes <span class="count">(${nc})</span></h2>
+<details id="hier-section"><summary style="cursor:pointer;font-family:serif;font-size:13px;font-weight:bold;padding:2px 0">Class Hierarchy</summary><div style="margin-top:8px">${hier}</div></details>
+${clsHtml}
+<h2 id="objectprops">Object Properties <span class="count">(${nop})</span></h2>
+${opHtml}
+<h2 id="annotationprops">Annotation Properties <span class="count">(${nap})</span></h2>
+${apHtml}
+</div><script>document.querySelectorAll(".hier-link[data-href]").forEach(function(s){s.addEventListener("click",function(e){e.stopPropagation();var t=document.querySelector(s.dataset.href);if(t){t.scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"",s.dataset.href);}});});<\/script></body></html>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SQL WIDGET BUILDER  (imports the full widget template)
+// ═══════════════════════════════════════════════════════════
+function buildSqlWidget(classes, objProps, annProps, individuals, relations) {
+  // Compact the data
+  const compact = x => Object.fromEntries(Object.entries(x).filter(([,v])=>v!=null&&v!==''&&!(Array.isArray(v)&&!v.length)));
+  const payload = JSON.stringify({
+    classes:           classes.map(compact),
+    individuals:       individuals.map(compact),
+    object_properties: objProps.map(compact),
+    relations,
+  }, null, 0);
+
+  // The SQL engine + UI is identical to maon_sql_widget.html but with payload injected
+  // We embed a minimal self-contained copy of the full widget here
+  return `<!-- MAon SQL Explorer — embeddable widget. Trigger: MAonSQL.open() -->
+<style id="maon-sql-style">
+#maon-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;align-items:center;justify-content:center}
+#maon-overlay.open{display:flex}
+#maon-panel{background:#fff;border:1px solid #999;width:min(92vw,1020px);height:min(88vh,700px);display:flex;flex-direction:column;font-family:inherit;font-size:13px;color:#000;box-shadow:0 4px 20px rgba(0,0,0,.25)}
+#maon-titlebar{background:#eee;border-bottom:1px solid #999;padding:6px 12px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+#maon-close{margin-left:auto;background:none;border:1px solid #aaa;cursor:pointer;font-size:13px;padding:2px 9px;color:#333;font-family:inherit}
+#maon-close:hover{background:#ddd}
+#maon-tabs{display:flex;border-bottom:1px solid #ccc;background:#f5f5f5;flex-shrink:0}
+.maon-tab{padding:5px 14px;font-size:12px;cursor:pointer;border:none;border-right:1px solid #ccc;background:none;color:#444;font-family:inherit}
+.maon-tab:hover{background:#eaeaea}
+.maon-tab.active{background:#fff;border-bottom:2px solid #000;color:#000;font-weight:bold}
+.maon-view{display:none;flex:1;overflow:hidden;flex-direction:column}
+.maon-view.active{display:flex}
+#maon-editor-area{border-bottom:1px solid #ccc;padding:8px 10px 7px;background:#fafafa;flex-shrink:0}
+#maon-sql-input{width:100%;font-family:monospace;font-size:13px;border:1px solid #bbb;padding:5px 7px;resize:vertical;min-height:80px;background:#fff;color:#000;outline:none;line-height:1.5;box-sizing:border-box}
+#maon-sql-input:focus{border-color:#555}
+#maon-editor-actions{display:flex;align-items:center;gap:8px;margin-top:6px}
+#maon-editor-actions button{font-family:inherit;font-size:12px;padding:3px 12px;cursor:pointer;border:1px solid #999;background:#f0f0f0;color:#000}
+#maon-editor-actions button:hover{background:#e0e0e0}
+.maon-hint{font-size:11px;color:#777;margin-left:auto}
+.maon-hint kbd{border:1px solid #bbb;padding:0 4px;font-size:10px;background:#f5f5f5}
+#maon-results{flex:1;overflow:auto;padding:8px 10px}
+.maon-results-meta{font-size:11px;color:#555;margin-bottom:6px}
+.maon-error{font-family:monospace;font-size:12px;color:#900;background:#fff5f5;border:1px solid #f00;padding:7px 10px}
+.maon-table-wrap{overflow-x:auto}
+.maon-table{border-collapse:collapse;font-size:12px;min-width:100%}
+.maon-table th{border:1px solid #ccc;padding:4px 9px;text-align:left;background:#f0f0f0;white-space:nowrap;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.maon-table td{border:1px solid #ddd;padding:3px 9px;vertical-align:top;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.maon-table tr:nth-child(even) td{background:#fafafa}
+.maon-table tr:hover td{background:#f0f0f0}
+.maon-null{color:#aaa;font-style:italic}
+.maon-tag{display:inline-block;border:1px solid #aaa;padding:0 5px;font-size:10px;margin:1px;cursor:pointer;background:#f5f5f5}
+.maon-tag:hover{background:#ddd}
+.maon-zh{font-family:"Noto Sans TC","MS JhengHei","PingFang TC",sans-serif}
+#maon-tpl-inner{padding:10px;overflow-y:auto;flex:1}
+#maon-tpl-inner h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#555;margin:14px 0 6px;border-bottom:1px solid #ddd;padding-bottom:3px}
+#maon-tpl-inner h4:first-child{margin-top:0}
+.maon-tpl-btn{display:block;width:100%;text-align:left;padding:4px 8px;font-family:inherit;font-size:12px;background:none;border:none;cursor:pointer;color:#000;border-bottom:1px solid #eee}
+.maon-tpl-btn:hover{background:#f0f0f0}
+.maon-tpl-btn::before{content:"▶  ";font-size:9px;color:#888}
+#maon-schema-inner{padding:10px;overflow-y:auto;flex:1;font-size:12px}
+#maon-schema-inner h3{font-size:13px;margin:16px 0 6px;border-bottom:1px solid #ccc;padding-bottom:3px}
+#maon-schema-inner h3:first-child{margin-top:0}
+.maon-stbl{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:6px}
+.maon-stbl th{background:#f0f0f0;border:1px solid #ddd;padding:3px 8px;text-align:left;white-space:nowrap;font-weight:bold}
+.maon-stbl td{border:1px solid #ddd;padding:3px 8px;vertical-align:top}
+.maon-stbl td:first-child,.maon-stbl td:nth-child(2){font-family:monospace;white-space:nowrap}
+#maon-help-inner{padding:14px 16px;overflow-y:auto;flex:1;font-size:13px;line-height:1.6}
+#maon-help-inner h3{font-size:13px;font-weight:bold;margin:18px 0 6px;border-bottom:1px solid #ddd;padding-bottom:3px}
+#maon-help-inner h3:first-child{margin-top:0}
+#maon-help-inner p{margin:0 0 8px}
+#maon-help-inner code{font-family:monospace;font-size:12px;background:#f0f0f0;padding:1px 4px}
+#maon-help-inner pre{font-family:monospace;font-size:12px;background:#f5f5f5;border:1px solid #ddd;padding:8px 10px;margin:6px 0 10px;overflow-x:auto;line-height:1.5}
+#maon-statusbar{border-top:1px solid #ccc;background:#f5f5f5;padding:3px 10px;font-size:11px;color:#666;flex-shrink:0;display:flex;gap:16px}
+</style>
+<div id="maon-overlay" role="dialog" aria-modal="true">
+  <div id="maon-panel">
+    <div id="maon-titlebar">
+      <strong>MAon SQL Explorer</strong>
+      <span style="font-family:monospace;font-size:11px;color:#555">mao: https://purl.org/maont/ontology/</span>
+      <button id="maon-close" onclick="MAonSQL.close()">&#x2715; Close</button>
+    </div>
+    <div id="maon-tabs">
+      <button class="maon-tab active" onclick="MAonSQL.tab('query')">SQL Query</button>
+      <button class="maon-tab" onclick="MAonSQL.tab('templates')">Templates</button>
+      <button class="maon-tab" onclick="MAonSQL.tab('schema')">Schema</button>
+      <button class="maon-tab" onclick="MAonSQL.tab('help')">Help</button>
+    </div>
+    <div class="maon-view active" id="maon-view-query">
+      <div id="maon-editor-area">
+        <textarea id="maon-sql-input" spellcheck="false">SELECT id, name_en, name_zh, primary_class
+FROM individuals
+LIMIT 30;</textarea>
+        <div id="maon-editor-actions">
+          <button onclick="MAonSQL.run()">&#9654; Run</button>
+          <button onclick="document.getElementById('maon-sql-input').value=''">Clear</button>
+          <span class="maon-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>
+        </div>
+      </div>
+      <div id="maon-results"><div style="color:#888;font-size:12px;padding:10px 0">Run a query above. Tables: individuals &middot; classes &middot; object_properties &middot; relations</div></div>
+    </div>
+    
+    <div class="maon-view" id="maon-view-tpl"><div id="maon-tpl-inner"></div></div>
+    <div class="maon-view" id="maon-view-schema"><div id="maon-schema-inner"></div></div>
+    <div class="maon-view" id="maon-view-help"><div id="maon-help-inner"></div></div>
+    <div id="maon-statusbar">
+      <span id="maon-stat-ind">&#8212;</span>
+      <span id="maon-stat-cls">&#8212;</span>
+      <span id="maon-stat-prop">&#8212;</span>
+      <span id="maon-stat-rel">&#8212;</span>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+const _D=${payload};
+const T={individuals:_D.individuals,classes:_D.classes,object_properties:_D.object_properties,annotation_properties:[],relations:_D.relations};
+function init(){
+  const byId={};(T.individuals||[]).forEach(r=>{byId[r.id]=r;});const pairs=[];function parseComps(v){return Array.isArray(v)?v:(v&&v!=='[]'?JSON.parse(v):[]);}(T.relations||[]).forEach(r=>{if(r.predicate==='spars_against'&&r.subject&&r.subject.startsWith('gffk_dc_A_')){const a=byId[r.subject]||{};const b=byId[r.object]||{};const aComps=parseComps(a.has_component);const bComps=parseComps(b.has_component);const pairId=aComps.find(c=>typeof c==='string'&&c.startsWith('gffk_dc_pair_'));const pair=byId[pairId]||{};const aTechs=aComps.filter(c=>!c.startsWith('gffk_dc_pair_'));const bTechs=bComps.filter(c=>!c.startsWith('gffk_dc_pair_'));pairs.push({a_id:r.subject,b_id:r.object,pair_id:pairId||null,pair_name_en:pair.name_en||null,pair_name_zh:pair.name_zh||null,pair_name_romanCAN:pair.name_romanCAN||null,a_techniques:aTechs,b_techniques:bTechs});}});pairs.sort((x,y)=>x.a_id.localeCompare(y.a_id,undefined,{numeric:true}));T.deui_chaak_pairs=pairs;
+  document.getElementById('maon-stat-ind').textContent='individuals: '+T.individuals.length;
+  document.getElementById('maon-stat-cls').textContent='classes: '+T.classes.length;
+  document.getElementById('maon-stat-prop').textContent='properties: '+T.object_properties.length;
+  document.getElementById('maon-stat-rel').textContent='relations: '+T.relations.length;
+  buildTpls();buildSchema();buildHelp();
+}
+const TPLS={"By style":[["Hung Kuen techniques","SELECT id, name_en, name_zh, primary_class, name_romanCAN\\nFROM individuals\\nWHERE used_in LIKE '%Hung_Kuen%'\\nORDER BY primary_class, name_en\\nLIMIT 60;"],["Choy Li Fut techniques","SELECT id, name_en, name_zh, primary_class, name_romanCAN\\nFROM individuals\\nWHERE used_in LIKE '%Choy_Li_Fut%'\\nORDER BY primary_class, name_en\\nLIMIT 60;"],["White Crane techniques","SELECT id, name_en, name_zh, primary_class, name_romanCAN\\nFROM individuals\\nWHERE used_in LIKE '%White_Crane_Kungfu%'\\nORDER BY primary_class, name_en\\nLIMIT 60;"],["Shared: Hung Kuen + Choy Li Fut","SELECT id, name_en, name_zh, used_in\\nFROM individuals\\nWHERE used_in LIKE '%Hung_Kuen%'\\n  AND used_in LIKE '%Choy_Li_Fut%'\\nORDER BY name_en;"]],"By class":[["Palm techniques","SELECT id, name_en, name_zh, name_romanCAN, used_in\\nFROM individuals WHERE primary_class='palm_tech' ORDER BY name_en;"],["Fist techniques","SELECT id, name_en, name_zh, name_romanCAN, used_in\\nFROM individuals WHERE primary_class='fist_tech' ORDER BY name_en;"],["Leg techniques","SELECT id, name_en, name_zh, name_romanCAN, used_in\\nFROM individuals WHERE primary_class='leg_tech' ORDER BY name_en;"],["Stances","SELECT id, name_en, name_zh, name_romanCAN, used_in\\nFROM individuals WHERE primary_class='stance' ORDER BY name_en;"],["Gestures","SELECT id, name_en, name_zh, name_romanCAN, employs\\nFROM individuals WHERE primary_class='gesture' ORDER BY name_en;"],["Bridge techniques","SELECT id, name_en, name_zh, name_romanCAN, used_in\\nFROM individuals WHERE primary_class='bridge_tech' ORDER BY name_en;"]],"Systems & masters":[["Styles and systems","SELECT id, name_en, name_zh, primary_class, belongs_to\\nFROM individuals\\nWHERE primary_class='MA_style'\\n   OR primary_class='MA_system'\\nORDER BY primary_class, name_en;"],["Masters","SELECT id, name_en, name_zh, teaches, has_principle\\nFROM individuals WHERE primary_class='MA_Master' ORDER BY name_en;"]],"Ontology schema":[["All classes","SELECT id, label, parent_class, comment FROM classes ORDER BY id;"],["Top-level classes","SELECT id, label, comment FROM classes WHERE parent_class IS NULL ORDER BY id;"],["All object properties","SELECT id, label, domain, range_cls, comment FROM object_properties ORDER BY id;"]],"Graph":[["Similar-to pairs","SELECT subject, object FROM relations WHERE predicate='similar_to' ORDER BY subject;"],["Employs graph","SELECT subject, object FROM relations WHERE predicate='employs' ORDER BY subject LIMIT 40;"],["Deui Chaak — exchange pairs","SELECT a_id, b_id, pair_name_en, pair_name_zh, pair_name_romanCAN\\nFROM deui_chaak_pairs\\nORDER BY a_id;"],["Deui Chaak — technique pairs","SELECT pair_name_en, pair_name_zh, a_techniques, b_techniques\\nFROM deui_chaak_pairs\\nORDER BY a_id;"]]};
+function buildTpls(){const c=document.getElementById('maon-tpl-inner');let h='';for(const[g,items]of Object.entries(TPLS)){h+=\`<h4>\${g}</h4>\`;items.forEach(([l])=>{h+=\`<button class="maon-tpl-btn">\${l}</button>\`;});}c.innerHTML=h;let i=0;for(const[,items]of Object.entries(TPLS)){items.forEach(([,s])=>{c.querySelectorAll('.maon-tpl-btn')[i++].dataset.sql=s;});}c.addEventListener('click',e=>{const btn=e.target.closest('.maon-tpl-btn');if(btn&&btn.dataset.sql)MAonSQL.applyTpl(btn.dataset.sql);});}
+function buildSchema(){const c=document.getElementById('maon-schema-inner');const sdef={individuals:{desc:"Named OWL individuals.",cols:[["id","TEXT PK","Local URI name"],["name_en","TEXT","English name"],["name_zh","TEXT","Chinese name"],["name_romanCAN","TEXT","Cantonese"],["name_romanMAN","TEXT","Mandarin"],["primary_class","TEXT","OWL class"],["used_in","JSON[]","mao:used_in"],["belongs_to","JSON[]","mao:belongs_to"],["employs","JSON[]","mao:employs"],["has_component","JSON[]","mao:has_component"],["similar_to","JSON[]","mao:similar_to"],["has_principle","JSON[]","mao:has_principle"],["archivist_note","TEXT","mao:archivist_note"],["origin_story","TEXT","mao:origin_story"]]},classes:{desc:"OWL classes.",cols:[["id","TEXT PK","Class name"],["label","TEXT","rdfs:label"],["comment","TEXT","Definition"],["name_zh","TEXT","Chinese name"],["parent_class","TEXT","rdfs:subClassOf"]]},object_properties:{desc:"OWL ObjectProperties.",cols:[["id","TEXT PK","Property name"],["domain","JSON[]","rdfs:domain"],["range_cls","JSON[]","rdfs:range"]]},relations:{desc:"Flattened edge table.",cols:[["subject","TEXT","Source"],["predicate","TEXT","Property"],["object","TEXT","Target"]]}};let h='<p style="font-size:11px;color:#666;margin-bottom:10px">JSON array columns: filter with LIKE \\'%value%\\'</p>';for(const[tn,td]of Object.entries(sdef)){const cnt=T[tn]?T[tn].length:'?';h+=\`<h3>\${tn} <span style="font-weight:normal;font-size:11px;color:#666">(\${cnt} rows) — \${td.desc}</span></h3><table class="maon-stbl"><thead><tr><th>Column</th><th>Type</th><th>Description</th></tr></thead><tbody>\`;td.cols.forEach(([c,t,d])=>{h+=\`<tr><td>\${c}</td><td>\${t}</td><td>\${d}</td></tr>\`;});h+='</tbody></table>';}c.innerHTML=h;}
+function buildHelp(){document.getElementById('maon-help-inner').innerHTML='<h3>Usage</h3><p>Embed this file in any HTML page and call <code>MAonSQL.open()</code> from a button or link. All data runs in-browser — no server needed.</p><h3>SQL syntax</h3><pre>SELECT col1, col2 FROM table\\nWHERE condition\\nORDER BY col [ASC|DESC]\\nLIMIT n  OFFSET n</pre><p>Conditions: <code>=</code> <code>!=</code> <code>&lt;</code> <code>&gt;</code> <code>LIKE</code> <code>NOT LIKE</code> <code>IN(...)</code> <code>IS NULL</code> <code>IS NOT NULL</code> <code>AND</code> chains.</p><h3>JSON array columns</h3><p>used_in, belongs_to, employs, has_component, similar_to, type_of, has_principle, teaches, practiced_in are arrays. Filter: <code>WHERE used_in LIKE \\'%Hung_Kuen%\\'</code></p><h3>Hosting</h3><p>Static: upload the HTML file anywhere (GitHub Pages, Netlify, alongside your ontology page). Dynamic: run <code>datasette maon.db</code> for full SQL.</p>';}
+function runSql(sql){
+  let s=sql.trim().replace(/[ \\t\\r\\n]+/g,' ');
+  const m=s.match(/^SELECT\\s+(.*?)\\s+FROM\\s+(\\w+)(?:\\s+WHERE\\s+(.*?))?(?:\\s+ORDER\\s+BY\\s+(.*?))?(?:\\s+LIMIT\\s+(\\d+))?(?:\\s+OFFSET\\s+(\\d+))?;?$/i);
+  if(!m)throw new Error('Only SELECT … FROM table [WHERE …] [ORDER BY …] [LIMIT n] supported.');
+  let[,cols,tbl,wh,ord,lim,off]=m;tbl=tbl.toLowerCase();
+  if(!T[tbl])throw new Error('Unknown table "'+tbl+'". Available: '+Object.keys(T).join(', '));
+  let rows=[...T[tbl]];
+  if(wh)rows=applyWhere(rows,wh.trim());
+  if(ord)rows=applyOrder(rows,ord.trim());
+  if(off)rows=rows.slice(+off);rows=rows.slice(0,lim?+lim:200);
+  const clist=cols.trim()==='*'?(()=>{const ks=new Set();T[tbl].forEach(r=>Object.keys(r).forEach(k=>ks.add(k)));return[...ks].map(k=>({e:k,a:null}));})():cols.split(',').map(c=>{c=c.trim();const am=c.match(/^(.*?)\\s+AS\\s+(\\w+)$/i);return am?{e:am[1].trim(),a:am[2]}:{e:c,a:null};});
+  return{columns:clist.map(c=>c.a||c.e),rows:rows.map(r=>clist.map(c=>evalExpr(c.e,r)))};
+}
+function evalExpr(expr,row){expr=expr.trim();if(/^'[^']*'$/.test(expr))return expr.slice(1,-1);const um=expr.match(/^UPPER\\((\\w+)\\)$/i);if(um)return row[um[1]]?String(row[um[1]]).toUpperCase():null;const lm=expr.match(/^LOWER\\((\\w+)\\)$/i);if(lm)return row[lm[1]]?String(row[lm[1]]).toLowerCase():null;const cm=expr.match(/^COALESCE\\((.+)\\)$/i);if(cm)return cm[1].split(',').map(e=>evalExpr(e.trim(),row)).find(v=>v!=null)??null;return row.hasOwnProperty(expr)?(row[expr]!==undefined?row[expr]:null):null;}
+function splitAnd(c){const p=[];let d=0,s=0,u=c.toUpperCase();for(let i=0;i<c.length-3;i++){if(c[i]==='(')d++;else if(c[i]===')') d--;else if(d===0&&u.slice(i,i+5)===' AND '){p.push(c.slice(s,i));s=i+5;i+=4;}}p.push(c.slice(s));return p;}
+function evalCond(cond,row){let m;m=cond.match(/^(\\w+)\\s+IS\\s+NOT\\s+NULL$/i);if(m)return row[m[1]]!=null&&row[m[1]]!==undefined;m=cond.match(/^(\\w+)\\s+IS\\s+NULL$/i);if(m)return row[m[1]]==null||row[m[1]]===undefined;m=cond.match(/^(\\w+)\\s+(NOT\\s+)?LIKE\\s+'([^']+)'$/i);if(m){const v=String(row[m[1]]||'').toLowerCase(),neg=!!m[2],pat=m[3].toLowerCase().replace(/%/g,'.*').replace(/_/g,'.'),ok=new RegExp('^'+pat+'$').test(v);return neg?!ok:ok;}m=cond.match(/^(\\w+)\\s+(NOT\\s+)?IN\\s+\\(([^)]+)\\)$/i);if(m){const neg=!!m[2],vals=m[3].split(',').map(v=>v.trim().replace(/^'|'$/g,'')),ok=vals.includes(String(row[m[1]]||''));return neg?!ok:ok;}m=cond.match(/^(\\w+)\\s*(=|!=|<>|>=|<=|>|<)\\s*'([^']*)'$/);if(m){const rv=String(row[m[1]]||'').toLowerCase(),v=m[3].toLowerCase();switch(m[2]){case'=':return rv===v;case'!=':case'<>':return rv!==v;case'>':return rv>v;case'<':return rv<v;case'>=':return rv>=v;case'<=':return rv<=v;}}m=cond.match(/^(\\w+)\\s*(=|!=|<>|>=|<=|>|<)\\s*(-?\\d+(\\.\\d+)?)$/);if(m){const rv=parseFloat(row[m[1]]),v=parseFloat(m[3]);if(!isNaN(rv)){switch(m[2]){case'=':return rv===v;case'!=':case'<>':return rv!==v;case'>':return rv>v;case'<':return rv<v;case'>=':return rv>=v;case'<=':return rv<=v;}}}return true;}
+function splitOr(c){const p=[];let d=0,s=0,u=c.toUpperCase();for(let i=0;i<c.length-3;i++){if(c[i]==='(')d++;else if(c[i]===')')d--;else if(d===0&&u.slice(i,i+4)===' OR '){p.push(c.slice(s,i));s=i+4;i+=3;}}p.push(c.slice(s));return p;}
+function applyWhere(rows,clause){return rows.filter(r=>splitOr(clause).some(op=>splitAnd(op.trim()).every(c=>evalCond(c.trim(),r))));}
+function applyOrder(rows,clause){const parts=clause.split(',').map(p=>{const m=p.trim().match(/^(\\w+)\\s*(ASC|DESC)?$/i);return m?{col:m[1],dir:(m[2]||'ASC').toUpperCase()}:null;}).filter(Boolean);return[...rows].sort((a,b)=>{for(const{col,dir}of parts){const av=a[col],bv=b[col];if(av==null)return 1;if(bv==null)return-1;const c=String(av).localeCompare(String(bv),undefined,{numeric:true});if(c!==0)return dir==='DESC'?-c:c;}return 0;});}
+function isZh(s){return/[\\u4e00-\\u9fff]/.test(s);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function renderResults(result,elapsed){
+  const{columns,rows}=result;const el=document.getElementById('maon-results');
+  let h=\`<div class="maon-results-meta">\${rows.length} row\${rows.length!==1?'s':''} &nbsp;&middot;&nbsp; \${elapsed}ms &nbsp;&middot;&nbsp; \${columns.length} columns</div>\`;
+  if(!rows.length){el.innerHTML=h+'<div style="color:#888;font-size:12px">No results.</div>';return;}
+  h+='<div class="maon-table-wrap"><table class="maon-table"><thead><tr>';
+  columns.forEach(c=>h+=\`<th>\${esc(c)}</th>\`);h+='</tr></thead><tbody>';
+  rows.forEach(row=>{h+='<tr>';row.forEach((cell,i)=>{const col=columns[i];if(cell===null||cell===undefined){h+='<td class="maon-null">&#8212;</td>';}else if(Array.isArray(cell)){h+=\`<td>\${cell.map(v=>\`<span class="maon-tag" onclick="MAonSQL.inject('\${esc(v)}')">\${esc(v)}</span>\`).join('')}</td>\`;}else if(typeof cell==='string'&&cell.startsWith('[')){try{const arr=(cell&&cell!=='[]')?JSON.parse(cell):[];h+=\`<td>\${arr.length?arr.map(v=>\`<span class="maon-tag" onclick="MAonSQL.inject('\${esc(v)}')">\${esc(v)}</span>\`).join(''):'<span class="maon-null">[]</span>'}</td>\`;}catch{h+=\`<td class="\${isZh(cell)?'maon-zh':''}">\${esc(cell)}</td>\`;}}else if(col==='primary_class'||col==='parent_class'){h+=\`<td><span class="maon-tag" onclick="MAonSQL.queryClass('\${esc(cell)}')">\${esc(cell)}</span></td>\`;}else if(col==='id'||col==='subject'||col==='object'){h+=\`<td><a href="#" style="color:#00c" onclick="MAonSQL.queryId('\${esc(cell)}');return false">\${esc(cell)}</a></td>\`;}else{h+=\`<td class="\${isZh(String(cell))?'maon-zh':''}">\${esc(String(cell))}</td>\`;}});h+='</tr>';});
+  h+='</tbody></table></div>';el.innerHTML=h;
+}
+window.MAonSQL={
+  open(){document.getElementById('maon-overlay').classList.add('open');},
+  close(){document.getElementById('maon-overlay').classList.remove('open');},
+  tab(name){document.querySelectorAll('.maon-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.maon-view').forEach(v=>v.classList.remove('active'));const idx=['query','templates','schema','help'].indexOf(name);document.querySelectorAll('.maon-tab')[idx].classList.add('active');['maon-view-query','maon-view-tpl','maon-view-schema','maon-view-help'].forEach((id,i)=>{if(i===idx)document.getElementById(id).classList.add('active');});},
+  run(){const sql=document.getElementById('maon-sql-input').value.trim();const el=document.getElementById('maon-results');if(!sql)return;const t0=performance.now();try{const r=runSql(sql);renderResults(r,(performance.now()-t0).toFixed(1));}catch(err){el.innerHTML=\`<div class="maon-error">Error: \${esc(err.message)}</div>\`;}},
+  applyTpl(sql){document.getElementById('maon-sql-input').value=sql;this.tab('query');this.run();},
+  inject(val){document.getElementById('maon-sql-input').value=\`SELECT id, name_en, name_zh, primary_class\\nFROM individuals\\nWHERE id = '\${val}'\\n   OR used_in LIKE '%\${val}%'\\n   OR belongs_to LIKE '%\${val}%'\\nLIMIT 50;\`;this.tab('query');this.run();},
+  queryClass(cls){document.getElementById('maon-sql-input').value=\`SELECT id, name_en, name_zh, name_romanCAN, name_romanMAN\\nFROM individuals\\nWHERE primary_class = '\${cls}'\\nORDER BY name_en\\nLIMIT 100;\`;this.tab('query');this.run();},
+  queryId(id){document.getElementById('maon-sql-input').value=\`SELECT *\\nFROM individuals\\nWHERE id = '\${id}';\`;this.tab('query');this.run();},
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')MAonSQL.close();if((e.ctrlKey||e.metaKey)&&e.key==='Enter')MAonSQL.run();});
+document.getElementById('maon-overlay').addEventListener('click',function(e){if(e.target===this)MAonSQL.close();});
+init();
+if(!window.MAON_EMBED&&window.MAonSQL)window.MAonSQL.open();
+})();
+<\/script>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  BUILD ORCHESTRATOR
+// ═══════════════════════════════════════════════════════════
+async function readFile(f) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => res(e.target.result);
+    r.onerror = () => rej(new Error(`Failed to read ${f.name}`));
+    r.readAsText(f, 'utf-8');
+  });
+}
+
+function triggerDownloadAs(content, filename, mime) {
+  const blob = new Blob([content], { type: mime || 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return { url, size: blob.size };
+}
+function triggerDownload(content, filename) {
+  const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return { url, size: blob.size };
+}
+
+async function build() {
+  const wantDoc = document.getElementById('opt-doc').checked;
+  const wantSql = document.getElementById('opt-sql').checked;
+  const wantData = !!(document.getElementById('opt-data') && document.getElementById('opt-data').checked);
+  const baseUrl = document.getElementById('opt-baseurl').value.trim();
+  const docName = document.getElementById('opt-docname').value.trim() || 'MAon_Documentation.html';
+  const sqlName = document.getElementById('opt-sqlname').value.trim() || 'maon_sql_widget.html';
+  const dataName = (document.getElementById('opt-dataname')||{}).value||'maon_data.js';
+
+  // Validation
+  if (!files.onto) { alert('Please drop an ontology TTL file first.'); return; }
+  if (wantSql && !files.ind.length) { alert('SQL widget requires at least one annotation TTL file.'); return; }
+  if (!wantDoc && !wantSql && !wantData) { alert('Please select at least one output to generate.'); return; }
+
+  // Show log
+  document.getElementById('log-card').style.display = '';
+  document.getElementById('dl-card').style.display = 'none';
+  document.getElementById('dl-list').innerHTML = '';
+  document.getElementById('log').innerHTML = '';
+  document.getElementById('build-btn').disabled = true;
+
+  const downloads = [];
+
+  try {
+    log('── Parsing ontology ─────────────────────────', 'log-head');
+    log(`Reading: ${files.onto.name} (${(files.onto.size/1024).toFixed(1)} KB)`);
+    const ontoText = await readFile(files.onto);
+    const { classes, objProps, annProps, restrMap } = parseOnto(ontoText);
+    log(`✓ classes=${classes.length}  obj_props=${objProps.length}  ann_props=${annProps.length}`, 'log-ok');
+
+    let allIndividuals = [], allRelations = [];
+
+    if (files.ind.length) {
+      log('\n── Parsing annotation files ─────────────────', 'log-head');
+      const seenIds = new Set();
+      for (const f of files.ind) {
+        log(`Reading: ${f.name} (${(f.size/1024).toFixed(1)} KB)`);
+        const text = await readFile(f);
+        const { individuals, relations } = parseIndividuals(text);
+        const newInds = individuals.filter(i => !seenIds.has(i.id));
+        newInds.forEach(i => seenIds.add(i.id));
+        allIndividuals = allIndividuals.concat(newInds);
+        allRelations = allRelations.concat(relations);
+        log(`  +${newInds.length} individuals  +${relations.length} relations`, 'log-ok');
+      }
+      log(`Total: ${allIndividuals.length} individuals, ${allRelations.length} relations`);
+    }
+
+    if (wantDoc) {
+      log('\n── Building documentation ───────────────────', 'log-head');
+      const html = buildDocumentation(classes, objProps, annProps, restrMap, baseUrl);
+      const { url, size } = triggerDownload(html, docName);
+      log(`✓ ${docName} (${(size/1024).toFixed(0)} KB) — download started`, 'log-ok');
+      downloads.push({ name: docName, size, url });
+    }
+
+    if (wantSql) {
+      log('\n── Building SQL widget ──────────────────────', 'log-head');
+      const html = buildSqlWidget(classes, objProps, annProps, allIndividuals, allRelations);
+      const { url, size } = triggerDownload(html, sqlName);
+      log(`✓ ${sqlName} (${(size/1024).toFixed(0)} KB) — download started`, 'log-ok');
+      downloads.push({ name: sqlName, size, url });
+    }
+
+    if (wantData) {
+      log('\n── Building maon_data.js ─────────────────────', 'log-head');
+      const compact = x => Object.fromEntries(Object.entries(x).filter(([,v])=>v!=null&&v!==''&&!(Array.isArray(v)&&!v.length)));
+      const payload = JSON.stringify({
+        classes: classes.map(compact),
+        individuals: allIndividuals.map(compact),
+        object_properties: objProps.map(compact),
+        relations: allRelations,
+      }, null, 0);
+      const js = '/* MAon data — generated by MAon Builder */\nwindow.MAON_DATA=' + payload + ';\n';
+      const { url, size } = triggerDownloadAs(js, dataName, 'text/javascript;charset=utf-8');
+      log(`✓ ${dataName} (${(size/1024).toFixed(0)} KB) — download started`, 'log-ok');
+      downloads.push({ name: dataName, size, url });
+    }
+
+    log('\n✓ Done.', 'log-ok');
+
+    // Show download list
+    const dlCard = document.getElementById('dl-card');
+    const dlList = document.getElementById('dl-list');
+    dlList.innerHTML = downloads.map(d =>
+      '<li>' +
+        '<span class="dl-name">' + esc(d.name) + '</span>' +
+        '<span class="dl-size">' + (d.size/1024).toFixed(0) + ' KB</span>' +
+        '<a href="' + d.url + '" download="' + esc(d.name) + '">Download again</a>' +
+      '</li>'
+    ).join('');
+    dlCard.style.display = '';
+
+  } catch (err) {
+    log(`\nERROR: ${err.message}`, 'log-err');
+    console.error(err);
+  }
+
+  document.getElementById('build-btn').disabled = false;
+}
+</script>
+</body>
+</html>
