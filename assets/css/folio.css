@@ -89,7 +89,7 @@ h2 {font:400 1.57rem/1.24 var(--display);letter-spacing:-.02em;margin-bottom:var
 .project h3 {font-size:1.1rem;font-weight:570;line-height:1.28}
 .project>a[data-enlarge] {grid-column:1;grid-row:1/4;margin-top:.14rem}
 .project img {aspect-ratio:1.56;object-fit:cover}
-#motion-as-archive img {object-fit:contain;background:#0e0e0e;filter:brightness(1.6) contrast(1.05)}
+#motion-as-archive img {object-fit:contain;background:#000}
 .metadata,.project-text,.project h3 {grid-column:2}
 .metadata {display:flex;align-items:baseline;flex-wrap:wrap;gap:.15rem .72em;color:var(--light);font-size:.88rem;margin:.35rem 0 .65rem}
 .metadata .years {color:var(--light)}
